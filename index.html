@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aurora · 管理控制台</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --blue:#3b82ff; --blue2:#8fc0ff; --line:rgba(150,190,255,.16);
+    --txt:rgba(230,242,255,.92); --sub:rgba(160,196,255,.5);
+    --glass:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
+    --stroke:1px solid rgba(255,255,255,.18);
+  }
+  html,body{height:100%;background:#05070d;color:var(--txt);
+    font-family:'Segoe UI','PingFang SC',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+  body{max-width:1180px;margin:0 auto;position:relative}
+  .bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(120% 60% at 50% 0%,rgba(70,110,190,.14),transparent 60%),#05070d}
+  .grid{position:fixed;inset:0;z-index:0;opacity:.12;pointer-events:none;
+    background-image:linear-gradient(rgba(120,170,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.3) 1px,transparent 1px);
+    background-size:44px 44px;mask-image:radial-gradient(70% 55% at 50% 30%,#000,transparent)}
+  /* 顶栏 */
+  header{position:relative;z-index:5;display:flex;align-items:center;gap:14px;
+    padding:16px 22px;border-bottom:1px solid var(--line)}
+  header .logo{font-size:18px;letter-spacing:.14em}
+  header .logo em{font-style:normal;color:var(--blue2);text-shadow:0 0 12px rgba(120,180,255,.6)}
+  header .tag{font-size:9px;letter-spacing:.24em;color:var(--sub);border:1px solid var(--line);
+    padding:4px 9px;border-radius:20px}
+  header .sp{flex:1}
+  .dot{width:8px;height:8px;border-radius:50%;background:#5f7;box-shadow:0 0 8px #5f7;display:inline-block}
+  .dot.off{background:#f74;box-shadow:0 0 8px #f74}
+  .conn{font-size:10px;letter-spacing:.16em;color:var(--sub);display:flex;align-items:center;gap:6px}
+  /* 布局 */
+  .wrap{position:relative;z-index:5;display:flex;height:calc(100% - 57px)}
+  nav{width:150px;padding:14px 10px;border-right:1px solid var(--line);flex-shrink:0}
+  nav .n{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;cursor:pointer;
+    font-size:12px;letter-spacing:.1em;color:var(--sub);transition:.2s;margin-bottom:3px}
+  nav .n svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+  nav .n:hover{background:rgba(120,170,255,.07);color:var(--txt)}
+  nav .n.on{color:var(--blue2);background:rgba(59,130,255,.12);box-shadow:inset 0 0 0 1px rgba(120,170,255,.25)}
+  main{flex:1;overflow-y:auto;padding:20px 24px 40px}
+  .panel{display:none;animation:fu .3s ease}.panel.on{display:block}
+  @keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  h2.pt{font-size:15px;letter-spacing:.14em;margin-bottom:4px}
+  p.pd{font-size:10px;letter-spacing:.16em;color:var(--sub);margin-bottom:16px}
+  /* 玻璃卡 */
+  .card{position:relative;padding:16px;margin-bottom:14px;border-radius:14px;background:var(--glass);
+    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+    border:var(--stroke);box-shadow:0 6px 18px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.22);overflow:hidden}
+  .card:before{content:"";position:absolute;top:-60%;left:-30%;width:50%;height:220%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transform:rotate(20deg);animation:sh 5s linear infinite}
+  @keyframes sh{0%{left:-40%}60%,100%{left:130%}}
+  .card h3{font-size:12px;letter-spacing:.16em;color:var(--blue2);margin-bottom:12px}
+  label{display:block;font-size:9px;letter-spacing:.2em;color:var(--sub);margin:0 0 5px}
+  input,textarea,select{width:100%;background:rgba(10,18,34,.6);border:1px solid var(--line);border-radius:8px;
+    color:var(--txt);padding:9px 11px;font-size:12px;font-family:inherit;outline:none;transition:.2s}
+  input:focus,textarea:focus,select:focus{border-color:rgba(120,170,255,.5);box-shadow:0 0 0 3px rgba(59,130,255,.12)}
+  textarea{resize:vertical;min-height:70px;line-height:1.6}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:120px}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:9px;cursor:pointer;
+    font-size:11px;letter-spacing:.12em;border:1px solid rgba(120,170,255,.3);color:var(--txt);
+    background:rgba(120,170,255,.08);transition:.2s;user-select:none}
+  .btn:hover{background:rgba(120,170,255,.16);transform:translateY(-1px)}
+  .btn:active{transform:scale(.97)}
+  .btn.pri{background:linear-gradient(135deg,rgba(59,130,255,.9),rgba(120,170,255,.75));color:#06101f;
+    border-color:transparent;font-weight:600}
+  .btn.dg{border-color:rgba(255,120,100,.35);color:#ffb3a3}
+  .mt10{margin-top:10px}.mt14{margin-top:14px}
+  /* 列表 */
+  .list{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(150,190,255,.08);
+    font-size:11px;transition:.15s}
+  .li:last-child{border-bottom:0}.li:hover{background:rgba(120,170,255,.06)}
+  .li .nm{flex:1;word-break:break-all}
+  .li .mt{font-size:9px;color:var(--sub);letter-spacing:.1em}
+  .li .act{display:flex;gap:6px}
+  .mini{padding:4px 8px;font-size:9px;border-radius:6px;border:1px solid var(--line);cursor:pointer;color:var(--sub);background:transparent}
+  .mini:hover{color:var(--txt);border-color:rgba(120,170,255,.4)}
+  .badge{font-size:8px;letter-spacing:.14em;padding:3px 7px;border-radius:5px;
+    background:rgba(59,130,255,.15);color:var(--blue2)}
+  .badge.ok{background:rgba(80,220,140,.15);color:#7fdfa0}
+  .badge.warn{background:rgba(255,190,80,.15);color:#ffcf7a}
+  /* 上传区 */
+  .drop{border:1.5px dashed rgba(120,170,255,.3);border-radius:12px;padding:26px;text-align:center;
+    cursor:pointer;transition:.25s;font-size:11px;letter-spacing:.12em;color:var(--sub)}
+  .drop:hover,.drop.hv{border-color:var(--blue);background:rgba(59,130,255,.07);color:var(--txt)}
+  .drop b{color:var(--blue2)}
+  /* 日志 */
+  .log{background:rgba(5,9,18,.7);border:1px solid var(--line);border-radius:10px;padding:10px;
+    max-height:340px;overflow-y:auto;font-family:'SFMono-Regular',Consolas,monospace;font-size:10.5px;line-height:1.7}
+  .log .l{padding:2px 0;border-bottom:1px solid rgba(150,190,255,.05);word-break:break-all}
+  .log .t{color:rgba(120,170,255,.5)}.log .ok{color:#7fdfa0}.log .er{color:#ff9b85}
+  /* toast */
+  #toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);z-index:99;
+    padding:10px 20px;border-radius:20px;font-size:11px;letter-spacing:.1em;opacity:0;pointer-events:none;
+    background:rgba(20,34,62,.9);backdrop-filter:blur(12px);border:1px solid rgba(120,170,255,.3);transition:.3s}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .prog{height:3px;background:rgba(130,175,255,.14);border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(120,175,255,.5),#cfe4ff);transition:width .3s}
+  .thumb{width:34px;height:34px;border-radius:6px;object-fit:cover;border:1px solid var(--line);background:rgba(10,18,34,.6)}
+  .hint{font-size:9.5px;letter-spacing:.1em;color:var(--sub);margin-top:8px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="grid"></div>
+
+<header>
+  <div class="logo">Aurora <em>管理台</em></div>
+  <span class="tag">MANAGE</span>
+  <div class="sp"></div>
+  <div class="conn"><span class="dot off" id="dot"></span><span id="connTxt">模拟模式</span></div>
+</header>
+
+<div class="wrap">
+  <nav>
+    <div class="n on" data-p="ver"><svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Zm0 9L2 12m10 5 0 5"/></svg>版本</div>
+    <div class="n" data-p="notice"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>公告</div>
+    <div class="n" data-p="file"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6"/></svg>文件</div>
+    <div class="n" data-p="up"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>上传</div>
+    <div class="n" data-p="log"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>日志</div>
+    <div class="n" data-p="api"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.5-2.6l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.2-1.3L13.5 1h-3l-.5 2.2a7 7 0 0 0-2.2 1.3l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 5.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.2 1.3l.5 2.2h3l.5-2.2a7 7 0 0 0 2.2-1.3l2.3 1 2-3.4-2-1.5A7 7 0 0 0 19 12Z"/></svg>接口</div>
+  </nav>
+
+  <main>
+    <!-- 版本 -->
+    <div class="panel on" id="p-ver">
+      <h2 class="pt">版本发布</h2><p class="pd">RELEASE · 一键推送新版本到正式站</p>
+      <div class="card">
+        <h3>发布新版本</h3>
+        <div class="row">
+          <div><label>版本号</label><input id="vNum" value="1.0.0"></div>
+          <div style="max-width:120px"><label>类型</label>
+            <select id="vType"><option>patch</option><option>minor</option><option>major</option></select></div>
+        </div>
+        <div class="mt10"><label>更新说明</label><textarea id="vMsg" placeholder="本次更新内容…"></textarea></div>
+        <div class="mt14"><span class="btn pri" onclick="pubVersion()">⬆ 发布版本</span>
+          <span class="btn" onclick="bump()">⇅ 按类型进位</span></div>
+        <div class="prog" id="vProg"><i></i></div>
+      </div>
+      <div class="card">
+        <h3>当前版本信息</h3>
+        <div id="vCur" class="hint">读取中…</div>
+      </div>
+    </div>
+
+    <!-- 公告 -->
+    <div class="panel" id="p-notice">
+      <h2 class="pt">公告推送</h2><p class="pd">NOTICE · 推送到主页公告条</p>
+      <div class="card">
+        <h3>发送公告</h3>
+        <div class="row">
+          <div style="max-width:140px"><label>级别</label>
+            <select id="nLv"><option value="info">info 普通</option><option value="warn">warn 警告</option><option value="alert">alert 紧急</option></select></div>
+          <div><label>标题</label><input id="nTitle" placeholder="公告标题"></div>
+        </div>
+        <div class="mt10"><label>正文</label><textarea id="nBody" placeholder="公告内容…"></textarea></div>
+        <div class="mt14"><span class="btn pri" onclick="sendNotice()">📢 发送公告</span></div>
+      </div>
+      <div class="card">
+        <h3>历史公告</h3>
+        <div class="list" id="nList"><div class="li"><span class="mt">暂无</span></div></div>
+      </div>
+    </div>
+
+    <!-- 文件 -->
+    <div class="panel" id="p-file">
+      <h2 class="pt">文件管理</h2><p class="pd">FILES · 写入 / 浏览站点文件（写入前自动备份）</p>
+      <div class="card">
+        <h3>写入文件</h3>
+        <label>路径（相对站点根目录）</label><input id="fPath" placeholder="index.html">
+        <div class="mt10"><label>内容</label><textarea id="fBody" style="min-height:130px" placeholder="文件内容…"></textarea></div>
+        <div class="mt14"><span class="btn pri" onclick="writeFile()">💾 写入文件</span>
+          <span class="btn" onclick="deployAll()">🚀 部署正式站</span></div>
+      </div>
+      <div class="card">
+        <h3>站点文件</h3>
+        <div class="list" id="fList"><div class="li"><span class="mt">点击刷新</span></div></div>
+        <div class="mt10"><span class="btn" onclick="listFiles()">↻ 刷新列表</span></div>
+      </div>
+    </div>
+
+    <!-- 上传 -->
+    <div class="panel" id="p-up">
+      <h2 class="pt">上传</h2><p class="pd">UPLOAD · 图片 / 文件拖到此处</p>
+      <div class="card">
+        <div class="drop" id="drop">
+          <div style="font-size:26px;margin-bottom:8px;color:var(--blue2)">☁</div>
+          <div><b>点击选择</b> 或拖拽文件到此</div>
+          <div class="hint">支持多选 · 单文件 ≤20MB</div>
+        </div>
+        <input type="file" id="fileIn" multiple style="display:none">
+        <div class="mt14" id="upList"></div>
+        <div class="mt10"><span class="btn pri" onclick="doUpload()">☁ 上传全部</span>
+          <span class="btn" onclick="clearUp()">✕ 清空</span></div>
+        <div class="prog" id="uProg"><i></i></div>
+      </div>
+      <div class="card">
+        <h3>已上传</h3>
+        <div class="list" id="upHistory"><div class="li"><span class="mt">暂无</span></div></div>
+        <div class="mt10"><span class="btn" onclick="listUploads()">↻ 刷新</span></div>
+      </div>
+    </div>
+
+    <!-- 日志 -->
+    <div class="panel" id="p-log">
+      <h2 class="pt">操作日志</h2><p class="pd">AUDIT LOG · 全部动作留痕</p>
+      <div class="card">
+        <h3>实时日志</h3>
+        <div class="log" id="logBox"><div class="l t">等待操作…</div></div>
+        <div class="mt10"><span class="btn" onclick="loadLog()">↻ 刷新</span>
+          <span class="btn dg" onclick="clearLog()">🗑 清空本地</span></div>
+      </div>
+    </div>
+
+    <!-- 接口配置 -->
+    <div class="panel" id="p-api">
+      <h2 class="pt">接口配置</h2><p class="pd">API · 留空=模拟模式，填写后连真实后端</p>
+      <div class="card">
+        <h3>后端设置</h3>
+        <label>接口域名</label><input id="apiBase" placeholder="http://127.0.0.1:8787">
+        <div class="row mt10">
+          <div><label>部署路径</label><input id="apiDep" value="/api/deploy"></div>
+          <div><label>上传路径</label><input id="apiUpl" value="/api/upload"></div>
+        </div>
+        <div class="mt10"><label>Token（Bearer）</label><input id="apiToken" type="password" placeholder="可选"></div>
+        <div class="mt14"><span class="btn pri" onclick="saveApi()">💾 保存</span>
+          <span class="btn" onclick="testApi()">🔌 测试连通</span>
+          <span class="btn dg" onclick="resetApi()">⟲ 重置</span></div>
+        <div class="hint">配置存在浏览器 localStorage，仅本机生效。后端需放行 CORS。</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ===== 存储 ===== */
+const K='aurora_admin_api';
+let API=JSON.parse(localStorage.getItem(K)||'{"base":"","deploy":"/api/deploy","upload":"/api/upload","token":""}');
+let upFiles=[], logs=[];
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+function saveApi(){API={base:document.getElementById('apiBase').value.trim().replace(/\/$/,''),
+  deploy:document.getElementById('apiDep').value.trim()||'/api/deploy',
+  upload:document.getElementById('apiUpl').value.trim()||'/api/upload',
+  token:document.getElementById('apiToken').value.trim()};
+  localStorage.setItem(K,JSON.stringify(API));refreshConn();log('接口配置已保存 '+(API.base||'模拟模式'),'ok');toast('已保存');}
+function resetApi(){API={base:'',deploy:'/api/deploy',upload:'/api/upload',token:''};
+  localStorage.removeItem(K);fillApi();refreshConn();toast('已重置为模拟模式');}
+function fillApi(){document.getElementById('apiBase').value=API.base;
+  document.getElementById('apiDep').value=API.deploy;
+  document.getElementById('apiUpl').value=API.upload;
+  document.getElementById('apiToken').value=API.token;}
+function refreshConn(){const on=!!API.base;document.getElementById('dot').className='dot'+(on?'':' off');
+  document.getElementById('connTxt').textContent=on?'已连接 '+API.base:'模拟模式';}
+
+/* ===== 请求 ===== */
+async function req(path,{method='POST',body,form}={}){
+  if(!API.base)return{_mock:true,ok:1};
+  const h={};if(API.token)h['Authorization']='Bearer '+API.token;
+  let opt={method,headers:h};
+  if(form)opt.body=form;else if(body){h['Content-Type']='application/json';opt.body=JSON.stringify(body);}
+  const r=await fetch(API.base+path,opt);
+  let d;try{d=await r.json();}catch(e){d={raw:await r.text().catch(()=>'')};}
+  if(!r.ok)throw new Error(d.error||d.message||('HTTP '+r.status));
+  return d;
+}
+async function testApi(){if(!API.base){toast('模拟模式，无需测试');return;}
+  try{const r=await fetch(API.base+'/api/health');toast('连通 ✓ HTTP '+r.status);
+    log('测试连通 '+API.base+' → '+r.status,'ok');}
+  catch(e){toast('连接失败：'+e.message);log('测试连通失败 '+e.message,'er');}}
+
+/* ===== 日志 ===== */
+function log(m,cls){const t=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  logs.unshift({t,m,cls});renderLog();}
+function renderLog(){const b=document.getElementById('logBox');
+  b.innerHTML=logs.slice(0,200).map(l=>`<div class="l"><span class="t">[${l.t}]</span> <span class="${l.cls||''}">${esc(l.m)}</span></div>`).join('')
+    ||'<div class="l t">暂无记录</div>';}
+function clearLog(){logs=[];renderLog();toast('已清空本地日志');}
+async function loadLog(){if(API.base){try{const d=await req('/api/list?type=log',{method:'GET'});
+    if(d.items){logs=d.items.map(x=>({t:x.time||x.t,m:x.msg||x.action||JSON.stringify(x),cls:x.cls}));renderLog();}}
+  catch(e){toast('拉取失败：'+e.message);}}renderLog();}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+/* ===== 版本 ===== */
+function bump(){const n=document.getElementById('vNum').value.trim().split('.').map(Number);
+  while(n.length<3)n.push(0);const t=document.getElementById('vType').value;
+  if(t==='major'){n[0]++;n[1]=0;n[2]=0;}else if(t==='minor'){n[1]++;n[2]=0;}else{n[2]++;}
+  document.getElementById('vNum').value=n.join('.');}
+async function pubVersion(){const version=document.getElementById('vNum').value.trim();
+  const type=document.getElementById('vType').value;const message=document.getElementById('vMsg').value.trim();
+  const pg=document.getElementById('vProg');pg.style.display='block';pg.firstChild.style.width='40%';
+  try{const d=await req(API.deploy,{body:{action:'version',version,type,message}});
+    pg.firstChild.style.width='100%';
+    log(`发布版本 v${version} (${type}) → ${d._mock?'模拟':'线上✓'}`,'ok');
+    toast(d._mock?`模拟发布 v${version}`:`已发布 v${version}`);
+    localStorage.setItem('aurora_ver',version);setTimeout(()=>pg.style.display='none',600);loadCur();}
+  catch(e){pg.style.display='none';log('发布失败 '+e.message,'er');toast('失败：'+e.message);}}
+function loadCur(){const v=localStorage.getItem('aurora_ver')||'1.0.0';
+  document.getElementById('vCur').innerHTML=`本地记录版本：<b>v${esc(v)}</b><br>后端：${API.base?esc(API.base):'模拟模式'}`;}
+
+/* ===== 公告 ===== */
+async function sendNotice(){const level=document.getElementById('nLv').value;
+  const title=document.getElementById('nTitle').value.trim();const body=document.getElementById('nBody').value.trim();
+  if(!title){toast('请填标题');return;}
+  try{const d=await req(API.deploy,{body:{action:'notice',level,title,body}});
+    log(`发送公告[${level}] ${title} → ${d._mock?'模拟':'线上✓'}`);toast(d._mock?'模拟发送':'已发送');
+    const arr=JSON.parse(localStorage.getItem('aurora_notices')||'[]');
+    arr.unshift({level,title,body,time:new Date().toLocaleString('zh-CN')});
+    localStorage.setItem('aurora_notices',JSON.stringify(arr.slice(0,50)));
+    document.getElementById('nTitle').value='';document.getElementById('nBody').value='';renderNotices();}
+  catch(e){log('公告失败 '+e.message,'er');toast('失败：'+e.message);}}
+function renderNotices(){const arr=JSON.parse(localStorage.getItem('aurora_notices')||'[]');
+  const b=document.getElementById('nList');
+  b.innerHTML=arr.length?arr.map(n=>`<div class="li"><span class="badge ${n.level==='alert'?'warn':''}">${n.level}</span>
+    <span class="nm">${esc(n.title)}<div class="mt">${esc(n.time||'')}</div></span></div>`).join('')
+    :'<div class="li"><span class="mt">暂无</span></div>';}
+
+/* ===== 文件 ===== */
+async function writeFile(){const path=document.getElementById('fPath').value.trim();
+  const content=document.getElementById('fBody').value;
+  if(!path){toast('请填路径');return;}
+  try{const d=await req(API.deploy,{body:{action:'write',path,content}});
+    log(`写入 ${path} → ${d._mock?'模拟':'线上✓'}`);toast(d._mock?'模拟写入':'已写入');listFiles();}
+  catch(e){log('写入失败 '+e.message,'er');toast('失败：'+e.message);}}
+async function deployAll(){try{const d=await req(API.deploy,{body:{action:'deploy'}});
+    log('部署正式站 → '+(d._mock?'模拟':'线上✓'),'ok');toast(d._mock?'模拟部署':'已部署');}
+  catch(e){log('部署失败 '+e.message,'er');toast('失败：'+e.message);}}
+async function listFiles(){const b=document.getElementById('fList');
+  if(!API.base){b.innerHTML='<div class="li"><span class="mt">模拟模式（未连后端）</span></div>';return;}
+  try{const d=await req('/api/list?type=files',{method:'GET'});
+    const items=d.items||d.files||[];
+    b.innerHTML=items.length?items.map(f=>`<div class="li"><span class="nm">${esc(f.name||f.path||f)}
+      ${f.size?`<div class="mt">${f.size} bytes</div>`:''}</span>
+      <span class="act"><button class="mini" onclick='fillPath("${esc(f.name||f.path||f)}')'>编辑</button></div>`).join('')
+      :'<div class="li"><span class="mt">目录为空</span></div>';}
+  catch(e){b.innerHTML='<div class="li"><span class="mt">拉取失败 '+esc(e.message)+'</span></div>';}}
+function fillPath(p){document.getElementById('fPath').value=p;
+  document.querySelector('nav .n[data-p="file"]').click();}
+
+/* ===== 上传 ===== */
+const drop=document.getElementById('drop'),fileIn=document.getElementById('fileIn');
+drop.onclick=()=>fileIn.click();
+fileIn.onchange=e=>{addFiles([...e.target.files]);};
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hv');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('hv');}));
+drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
+function addFiles(fs){upFiles=upFiles.concat(fs.map(f=>({f,st:'待传'})));renderUp();}
+function renderUp(){const b=document.getElementById('upList');
+  b.innerHTML=upFiles.map((x,i)=>{const isImg=x.f.type.startsWith('image/');
+    return `<div class="li">${isImg?`<img class="thumb" src="${URL.createObjectURL(x.f)}">`:'<span style="font-size:18px">📄</span>'}
+      <span class="nm">${esc(x.f.name)}<div class="mt">${(x.f.size/1024).toFixed(1)} KB</div></span>
+      <span class="badge ${x.st==='✓'?'ok':x.st==='失败'?'warn':''}">${x.st}</span>
+      <span class="act"><button class="mini" onclick="rmUp(${i})">✕</button></span></div>`;}).join('');}
+function rmUp(i){upFiles.splice(i,1);renderUp();}
+function clearUp(){upFiles=[];renderUp();}
+async function doUpload(){if(!upFiles.length){toast('先选文件');return;}
+  const pg=document.getElementById('uProg');pg.style.display='block';
+  if(!API.base){pg.firstChild.style.width='100%';upFiles.forEach(x=>x.st='✓');renderUp();
+    log(`模拟上传 ${upFiles.length} 个文件`);toast('模拟上传完成');setTimeout(()=>pg.style.display='none',600);return;}
+  const fd=new FormData();upFiles.forEach(x=>fd.append('files',x.f));
+  try{pg.firstChild.style.width='50%';const d=await req(API.upload,{form:fd});
+    pg.firstChild.style.width='100%';upFiles.forEach(x=>x.st='✓');renderUp();
+    log(`上传 ${upFiles.length} 个文件 → 线上✓`);toast('上传完成');listUploads();}
+  catch(e){upFiles.forEach(x=>x.st='失败');renderUp();log('上传失败 '+e.message,'er');toast('失败：'+e.message);}
+  setTimeout(()=>pg.style.display='none',800);}
+async function listUploads(){const b=document.getElementById('upHistory');
+  if(!API.base){b.innerHTML='<div class="li"><span class="mt">模拟模式</span></div>';return;}
+  try{const d=await req('/api/list?type=uploads',{method:'GET'});const items=d.items||[];
+    b.innerHTML=items.length?items.map(f=>`<div class="li"><span class="nm">${esc(f.name||f.path||f)}
+      <div class="mt">${f.size?((f.size/1024).toFixed(1)+' KB'):''} ${f.time||''}</div></span></div>`).join('')
+      :'<div class="li"><span class="mt">暂无</span></div>';}
+  catch(e){b.innerHTML='<div class="li"><span class="mt">失败 '+esc(e.message)+'</span></div>';}}
+
+/* ===== 导航 ===== */
+document.querySelectorAll('nav .n').forEach(n=>n.onclick=()=>{
+  document.querySelectorAll('nav .n').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));
+  n.classList.add('on');document.getElementById('p-'+n.dataset.p).classList.add('on');});
+
+/* ===== init ===== */
+fillApi();refreshConn();renderLog();renderNotices();loadCur();listFiles();listUploads();
+</script>
+</body>
+</html>
